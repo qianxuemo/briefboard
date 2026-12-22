@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BriefBoard — vague briefs in, clear scope out</title>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1e293b; --panel2:#273549; --text:#e2e8f0; --muted:#94a3b8;
+    --accent:#2dd4bf; --accent2:#38bdf8; --line:#334155;
+    --high:#f87171; --medium:#fbbf24; --low:#94a3b8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans SC",sans-serif;
+       background:var(--bg);color:var(--text)}
+  header{padding:20px 28px 8px;display:flex;flex-wrap:wrap;gap:12px;align-items:baseline}
+  header h1{margin:0;font-size:26px;letter-spacing:.3px}
+  header h1 span{color:var(--accent)}
+  header p{margin:0;color:var(--muted);font-size:14px}
+  .badge{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--muted)}
+  main{display:grid;grid-template-columns:360px 1fr;gap:18px;padding:16px 28px 32px;align-items:start}
+  @media(max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+  .card h2{margin:0 0 12px;font-size:16px}
+  label{display:block;font-size:13px;color:var(--muted);margin:12px 0 5px}
+  input,textarea,select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--line);
+    border-radius:9px;padding:9px 11px;font:inherit;font-size:14px}
+  textarea{min-height:170px;resize:vertical;line-height:1.5}
+  button{background:var(--accent);color:#04211c;border:0;border-radius:9px;padding:10px 16px;
+    font:inherit;font-weight:600;cursor:pointer}
+  button:hover{filter:brightness(1.08)}
+  button.ghost{background:transparent;color:var(--accent2);border:1px solid var(--line);font-weight:500}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .project-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+  .project-bar select{width:auto;min-width:240px}
+  .tabs{display:flex;gap:6px}
+  .tabs button{background:var(--panel2);color:var(--muted);padding:7px 14px}
+  .tabs button.active{background:var(--accent);color:#04211c}
+  .board{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media(max-width:1100px){.board{grid-template-columns:repeat(2,1fr)}}
+  @media(max-width:600px){.board{grid-template-columns:1fr}}
+  .col{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px;min-height:120px}
+  .col h3{margin:2px 4px 10px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+  .item{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:9px}
+  .item p{margin:0 0 8px;font-size:14px;line-height:1.45}
+  .meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center;font-size:11px}
+  .tag{border-radius:999px;padding:1px 8px;border:1px solid var(--line);color:var(--muted)}
+  .tag.cat{color:var(--accent2);border-color:var(--accent2)}
+  .tag.high{color:var(--high);border-color:var(--high)}
+  .tag.medium{color:var(--medium);border-color:var(--medium)}
+  .tag.low{color:var(--low)}
+  .item select{width:auto;padding:3px 6px;font-size:12px;margin-left:auto}
+  .group h3{color:var(--accent2);font-size:14px;margin:18px 0 8px}
+  .side{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:18px}
+  @media(max-width:900px){.side{grid-template-columns:1fr}}
+  .check{display:flex;gap:9px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .check:last-child{border-bottom:0}
+  .check input{width:auto;margin-top:3px;accent-color:var(--accent)}
+  .check .done{text-decoration:line-through;color:var(--muted)}
+  .check small{display:block;color:var(--muted);margin-top:2px;line-height:1.4}
+  .empty{color:var(--muted);font-size:14px;line-height:1.6}
+  .progress{height:8px;background:var(--bg);border-radius:99px;overflow:hidden;margin:8px 0 4px}
+  .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+</style>
+</head>
+<body>
+<header>
+  <h1>Brief<span>Board</span></h1>
+  <p>Vague client briefs in — structured requirements, milestones &amp; acceptance checklist out.</p>
+  <span class="badge" id="engineBadge">engine: …</span>
+</header>
+
+<main>
+  <section class="card">
+    <h2>New brief</h2>
+    <label for="title">Project title</label>
+    <input id="title" placeholder="e.g. Club event sign-up tool">
+    <label for="client">Client</label>
+    <input id="client" placeholder="e.g. Student Union">
+    <label for="raw">Paste the client's message, exactly as received</label>
+    <textarea id="raw" placeholder="Hi, we need a small tool, kind of urgent. Students should be able to…"></textarea>
+    <div class="row">
+      <button id="createBtn">Structure this brief</button>
+      <button class="ghost" id="sampleBtn">Load sample</button>
+    </div>
+    <p class="empty" style="margin-top:14px">
+      Items are auto-classified as Feature / Data / Delivery / Acceptance / Risk
+      (English &amp; Chinese keywords). Export a Markdown confirmation sheet and
+      get the client to sign off <em>before</em> you build — that is where
+      rework and disputes are prevented.
+    </p>
+  </section>
+
+  <section>
+    <div class="project-bar">
+      <select id="projectSelect"></select>
+      <div class="tabs">
+        <button id="tabBoard" class="active">Board</button>
+        <button id="tabList">List by category</button>
+      </div>
+      <button class="ghost" id="exportBtn">Export Markdown</button>
+      <button class="ghost" id="deleteBtn">Delete</button>
+    </div>
+    <div id="boardWrap"></div>
+    <div class="side">
+      <div class="card"><h2>Milestones</h2><div id="milestones"></div></div>
+      <div class="card"><h2>Acceptance checklist</h2><div id="checklist"></div></div>
+    </div>
+  </section>
+</main>
+
+<script>
+const STATUSES = [['todo','To do'],['doing','In progress'],['review','In review'],['done','Done']];
+const CATEGORIES = ['Feature','Data','Delivery','Acceptance','Risk'];
+let state = { projects: [], llm: false };
+let currentId = null, view = 'board';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const current = () => state.projects.find(p => p.id === currentId);
+
+async function api(path, options = {}) {
+  const res = await fetch(path, { headers: {'Content-Type':'application/json'}, ...options });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || res.statusText);
+  return data;
+}
+
+async function refresh(keepId) {
+  state = await api('/api/state');
+  $('engineBadge').textContent = state.llm
+    ? 'engine: LLM-assisted (rule fallback)'
+    : 'engine: offline rule engine';
+  if (!keepId || !state.projects.some(p => p.id === keepId))
+    currentId = state.projects[0]?.id ?? null;
+  else currentId = keepId;
+  render();
+}
+
+function itemCard(item) {
+  const options = STATUSES.map(([v,label]) =>
+    `<option value="${v}" ${v===item.status?'selected':''}>${label}</option>`).join('');
+  return `<div class="item"><p>${esc(item.title)}</p>
+    <div class="meta"><span class="tag cat">${esc(item.category)}</span>
+    <span class="tag ${item.priority}">${item.priority}</span>
+    <select data-item="${item.id}">${options}</select></div></div>`;
+}
+
+function render() {
+  const sel = $('projectSelect');
+  sel.innerHTML = state.projects.length
+    ? state.projects.map(p =>
+        `<option value="${p.id}" ${p.id===currentId?'selected':''}>${esc(p.title)}${p.client?' — '+esc(p.client):''}</option>`).join('')
+    : '<option value="">No projects yet</option>';
+
+  const p = current();
+  const wrap = $('boardWrap');
+  if (!p) {
+    wrap.innerHTML = '<div class="card empty">No project yet. Paste a client brief on the left, or click <b>Load sample</b> to see BriefBoard work.</div>';
+    $('milestones').innerHTML = $('checklist').innerHTML = '<p class="empty">—</p>';
+    return;
+  }
+
+  if (view === 'board') {
+    wrap.innerHTML = '<div class="board">' + STATUSES.map(([status,label]) => {
+      const items = p.items.filter(i => i.status === status);
+      return `<div class="col"><h3>${label} · ${items.length}</h3>${
+        items.map(itemCard).join('') || '<p class="empty">Nothing here.</p>'}</div>`;
+    }).join('') + '</div>';
+  } else {
+    wrap.innerHTML = '<div class="card">' + CATEGORIES.map(cat => {
+      const items = p.items.filter(i => i.category === cat);
+      return items.length
+        ? `<div class="group"><h3>${cat} · ${items.length}</h3>${items.map(itemCard).join('')}</div>` : '';
+    }).join('') + '</div>';
+  }
+
+  wrap.querySelectorAll('select[data-item]').forEach(select => {
+    select.addEventListener('change', async () => {
+      await api(`/api/items/${select.dataset.item}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ projectId: p.id, status: select.value }),
+      });
+      refresh(p.id);
+    });
+  });
+
+  const doneCount = p.checklist.filter(c => c.done).length;
+  $('milestones').innerHTML = p.milestones.map(m => `
+    <label class="check"><input type="checkbox" data-kind="milestones" data-id="${m.id}" ${m.done?'checked':''}>
+    <span class="${m.done?'done':''}"><b>${esc(m.title)}</b> · due ${esc(m.due)}
+    <small>${esc(m.detail)}</small></span></label>`).join('');
+
+  $('checklist').innerHTML =
+    `<div class="progress"><i style="width:${p.checklist.length ? doneCount/p.checklist.length*100 : 0}%"></i></div>
+     <p class="empty">${doneCount}/${p.checklist.length} acceptance criteria met</p>` +
+    p.checklist.map(c => `
+    <label class="check"><input type="checkbox" data-kind="checklist" data-id="${c.id}" ${c.done?'checked':''}>
+    <span class="${c.done?'done':''}">${esc(c.label)}</span></label>`).join('');
+
+  document.querySelectorAll('input[data-kind]').forEach(box => {
+    box.addEventListener('change', async () => {
+      await api(`/api/toggle/${box.dataset.kind}/${box.dataset.id}`, {
+        method: 'PATCH', body: JSON.stringify({ projectId: p.id }),
+      });
+      refresh(p.id);
+    });
+  });
+}
+
+$('createBtn').addEventListener('click', async () => {
+  const rawText = $('raw').value.trim();
+  if (!rawText) return alert('Paste the client brief first.');
+  const project = await api('/api/projects', { method: 'POST', body: JSON.stringify({
+    title: $('title').value, client: $('client').value, rawText }) });
+  refresh(project.id);
+});
+$('sampleBtn').addEventListener('click', async () => {
+  const project = await api('/api/sample', { method: 'POST', body: '{}' });
+  $('title').value = project.title; $('client').value = project.client; $('raw').value = project.rawText;
+  refresh(project.id);
+});
+$('projectSelect').addEventListener('change', e => { currentId = e.target.value; render(); });
+$('tabBoard').addEventListener('click', () => setView('board'));
+$('tabList').addEventListener('click', () => setView('list'));
+function setView(v) {
+  view = v;
+  $('tabBoard').classList.toggle('active', v === 'board');
+  $('tabList').classList.toggle('active', v === 'list');
+  render();
+}
+$('exportBtn').addEventListener('click', () => {
+  if (currentId) location.href = `/api/projects/${currentId}/export.md`;
+});
+$('deleteBtn').addEventListener('click', async () => {
+  if (!currentId || !confirm('Delete this project?')) return;
+  await api(`/api/projects/${currentId}`, { method: 'DELETE' });
+  refresh();
+});
+
+refresh();
+</script>
+</body>
+</html>

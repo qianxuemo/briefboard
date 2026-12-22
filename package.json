@@ -1,0 +1,1 @@
+{"description":"Turn vague client briefs into structured requirements, milestones, and acceptance checklists.","engines":{"node":">=18"},"license":"MIT","name":"briefboard","private":true,"scripts":{"start":"node server.js","test":"node --test test/*.test.js"},"version":"1.0.0"}
